@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Vital · HR &amp; SpO₂</title>
+<style>
+:root{--bg:#0B1220;--side:#0F182A;--card:#141C2E;--line:#26314A;--text:#F2F5FA;--muted:#9AA7BD;--hr:#FF6B6B;--sp:#4CC9F0;--ok:#5FD38D;--warn:#F5B94C}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sp);outline-offset:2px}
+.app{display:flex;min-height:100vh}
+aside{width:240px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 22px;font-size:18px;font-weight:700}
+.nav{height:44px;border:0;border-radius:12px;background:none;color:var(--muted);text-align:left;padding:0 14px;font-size:15px}
+.nav.on{background:#1B2740;color:var(--sp);font-weight:700}
+.box{background:var(--card);border-radius:16px;padding:14px;font-size:12px;color:var(--muted)}.box b{display:block;font-size:14px;color:var(--text);margin-bottom:2px}
+main{flex:1;padding:32px 36px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h1{margin:0;font-size:28px;flex:1}
+.chip{font-size:13px;font-weight:600;padding:8px 14px;border-radius:14px;background:#2A2230;color:var(--warn)}.chip.on{background:#12332A;color:var(--ok)}
+.btn{height:44px;padding:0 20px;border:0;border-radius:22px;font-weight:700;font-size:15px}
+.main-b{background:var(--sp);color:#06202B}.sec{background:var(--line);color:var(--text)}.out{background:none;border:1.5px solid var(--hr);color:var(--hr)}
+.row{display:flex;gap:20px;flex-wrap:wrap}
+.card{background:var(--card);border-radius:20px;padding:20px 22px;flex:1;min-width:160px}
+.lbl{font-size:13px;font-weight:600;color:var(--muted)}
+.big{font-size:88px;font-weight:700;line-height:1;color:var(--hr)}.unit{font-size:20px;color:var(--muted);margin-left:8px}
+canvas{width:100%;height:170px;display:block;margin-top:10px}
+.ring{position:relative;width:180px;height:180px;margin:14px auto 0}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;color:var(--sp)}
+.stat{font-size:32px;font-weight:700;margin-top:4px}
+.banner{background:#3A1D22;color:#FF9C9C;border-radius:14px;padding:12px 16px;font-size:15px}
+.note{font-size:14px;color:var(--muted);line-height:1.5;margin:0}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px}
+.seg button{width:84px;height:36px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:14px}.seg button.on{background:var(--line);color:var(--text);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+th{padding:8px;font-size:13px;font-weight:600;color:var(--muted)}td{padding:12px 8px;border-top:1px solid var(--line)}
+.del{height:36px;min-width:44px;border:0;border-radius:10px;background:none;color:var(--muted)}
+/* akun */
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.acard{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+.acard h1{margin:0;font-size:30px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field input{height:52px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:16px;padding:0 16px}
+.err{min-height:20px;font-size:14px;color:#FF9C9C}
+</style>
+</head>
+<body>
+
+<!-- ===== MASUK / DAFTAR ===== -->
+<section id="auth">
+  <div class="acard">
+    <div class="brand" style="padding:0"><svg width="34" height="34" viewBox="0 0 24 24" fill="#FF6B6B" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg>Monitor Vital</div>
+    <h1>Selamat datang</h1>
+    <p class="note">Masuk untuk menyimpan riwayat pengukuran HR dan SpO₂ Anda.</p>
+    <div class="seg" style="margin-top:4px"><button id="tabLogin" class="on" style="flex:1;width:auto">Masuk</button><button id="tabReg" style="flex:1;width:auto">Daftar</button></div>
+    <label class="field" id="nameRow" style="display:none">Nama<input id="fName" autocomplete="name" placeholder="Nama Pengguna"></label>
+    <label class="field">Email<input id="fEmail" type="email" autocomplete="email" placeholder="nama@email.com"></label>
+    <label class="field">Kata sandi<input id="fPw" type="password" autocomplete="current-password" placeholder="Minimal 8 karakter"></label>
+    <div id="authErr" class="err" role="alert"></div>
+    <button id="authBtn" class="btn main-b" style="height:54px;border-radius:27px;font-size:17px">Masuk</button>
+    <p class="note">Akun dan riwayat tersimpan di browser ini saja, tidak dikirim ke server.</p>
+  </div>
+</section>
+
+<!-- ===== APLIKASI ===== -->
+<div id="app" class="app" hidden>
+<aside>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 24 24" fill="#FF6B6B" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg>Monitor Vital</div>
+  <button id="navDash" class="nav on">Dashboard</button>
+  <button id="navHist" class="nav">Riwayat</button>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <div class="box"><b id="devName">Belum ada perangkat</b><span id="devState">Klik Hubungkan perangkat</span></div>
+    <div class="box"><b id="uName">Pengguna</b><span id="uEmail"></span><br><button id="btnLogout" class="btn sec" style="height:40px;margin-top:10px;width:100%;font-size:14px">Keluar</button></div>
+  </div>
+</aside>
+
+<main>
+ <!-- Dashboard -->
+ <section id="vDash" style="display:flex;flex-direction:column;gap:20px">
+  <div class="top">
+    <h1>Dashboard</h1>
+    <span id="chip" class="chip">Terputus</span>
+    <button id="btnConnect" class="btn main-b">Hubungkan perangkat</button>
+    <button id="btnDemo" class="btn sec">Mode demo</button>
+  </div>
+  <div id="unsupported" class="banner" hidden>Browser ini tidak mendukung Web Bluetooth. Pakai Chrome atau Edge lewat HTTPS. Mode demo tetap bisa dipakai.</div>
+  <div id="alarm" class="banner" role="alert" hidden></div>
+  <div class="row">
+    <div class="card" style="flex:2;min-width:420px">
+      <div class="lbl">DETAK JANTUNG · 60 DETIK TERAKHIR</div>
+      <div style="margin-top:6px"><span id="bpm" class="big">--</span><span class="unit">BPM</span></div>
+      <canvas id="chart" aria-label="Grafik detak jantung"></canvas>
+    </div>
+    <div class="card" style="min-width:260px;text-align:center">
+      <div class="lbl" style="text-align:left">SpO₂</div>
+      <div class="ring"><svg width="180" height="180" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="46" fill="none" stroke="#26314A" stroke-width="9"/><circle id="arc" cx="55" cy="55" r="46" fill="none" stroke="#4CC9F0" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 289" transform="rotate(-90 55 55)"/></svg><b><span id="spo2">--</span><span style="font-size:24px">%</span></b></div>
+      <div id="spState" style="font-size:15px;font-weight:600;margin-top:14px;color:var(--muted)">Menunggu data</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="card"><div class="lbl">HR Min</div><div id="hmin" class="stat">--</div></div>
+    <div class="card"><div class="lbl">HR Rata-rata</div><div id="havg" class="stat">--</div></div>
+    <div class="card"><div class="lbl">HR Maks</div><div id="hmax" class="stat">--</div></div>
+    <div class="card"><div class="lbl">Sensor MAX30102</div><div id="finger" class="stat" style="font-size:18px;margin-top:10px;color:var(--muted)">Menunggu data</div></div>
+  </div>
+  <div class="card" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px"><div class="lbl">SESI PENGUKURAN</div><div id="sessInfo" style="font-size:18px;font-weight:600;margin-top:4px">Belum ada sesi berjalan</div></div>
+    <button id="btnEnd" class="btn out" hidden>Akhiri &amp; simpan sesi</button>
+  </div>
+  <p class="note">Sesi dimulai saat perangkat terhubung dan disimpan ke Riwayat saat Anda mengakhirinya. Nilai yang tampil adalah hasil kalibrasi di perangkat (lihat Serial Monitor ESP32). Data untuk pemantauan umum, bukan diagnosis medis.</p>
+ </section>
+
+ <!-- Riwayat -->
+ <section id="vHist" style="display:none;flex-direction:column;gap:20px">
+  <div class="top">
+    <h1>Riwayat</h1>
+    <div class="seg" id="period"><button data-d="1">Hari</button><button data-d="7" class="on">Minggu</button><button data-d="30">Bulan</button></div>
+    <button id="btnCsv" class="btn sec">Ekspor CSV</button>
+  </div>
+  <div class="row">
+    <div class="card" style="min-width:380px"><div class="lbl">DETAK JANTUNG · RENTANG MIN–MAKS (BPM)</div><canvas id="cHr" aria-label="Rentang detak jantung"></canvas></div>
+    <div class="card" style="min-width:380px"><div class="lbl">SpO₂ RATA-RATA (%)</div><canvas id="cSp" aria-label="Tren SpO2"></canvas></div>
+  </div>
+  <div class="card" style="flex:none">
+    <div class="lbl">SESI PENGUKURAN</div>
+    <table><thead><tr><th>Mulai</th><th>Durasi</th><th>HR rata-rata</th><th>SpO₂ rata-rata</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <p id="empty" class="note" style="padding:14px 8px" hidden>Belum ada sesi di periode ini. Hubungkan sensor atau jalankan Mode demo, lalu klik Akhiri &amp; simpan sesi.</p>
+  </div>
+ </section>
+</main>
+</div>
+
+<script>
+const HR_SVC=0x180D,HR_CHR=0x2A37,PLX_SVC=0x1822,PLX_CHR=0x2A5F,SPO2_MIN=92,HR_MAX=120,WINDOW=60;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* ================= AKUN (lokal) =================
+   Disimpan di localStorage browser. Untuk akun lintas perangkat, ganti objek Auth
+   dengan Firebase Auth atau Supabase; bagian lain tidak perlu berubah. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const hashPw=async(pw,salt)=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pw)));
+const Auth={
+  async register(name,email,pw){
+    if(!name)throw Error('Nama wajib diisi.');
+    if(!/^\S+@\S+\.\S+$/.test(email))throw Error('Format email belum benar.');
+    if(pw.length<8)throw Error('Kata sandi minimal 8 karakter.');
+    const u=store.get('mv_users',{});
+    if(u[email])throw Error('Email ini sudah terdaftar. Silakan masuk.');
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+    u[email]={name,salt,hash:await hashPw(pw,salt)};store.set('mv_users',u);
+  },
+  async login(email,pw){
+    const x=store.get('mv_users',{})[email];
+    if(!x||x.hash!==await hashPw(pw,x.salt))throw Error('Email atau kata sandi salah.');
+  }
+};
+let mode='login',user=null,email=null,hist=[];
+function setMode(m){mode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabReg').classList.toggle('on',m==='reg');
+  $('nameRow').style.display=m==='reg'?'flex':'none';$('authBtn').textContent=m==='reg'?'Buat akun':'Masuk';$('authErr').textContent='';}
+$('tabLogin').onclick=()=>setMode('login');$('tabReg').onclick=()=>setMode('reg');
+$('authBtn').onclick=async()=>{
+  const e=$('fEmail').value.trim().toLowerCase(),p=$('fPw').value;
+  try{
+    if(!window.crypto?.subtle)throw Error('Buka lewat HTTPS atau localhost agar login bisa dipakai.');
+    if(mode==='reg')await Auth.register($('fName').value.trim(),e,p);
+    await Auth.login(e,p);store.set('mv_session',e);enter(e);
+  }catch(err){$('authErr').textContent=err.message}
+};
+function enter(e){
+  email=e;user=store.get('mv_users',{})[e];hist=store.get('mv_hist_'+e,[]);
+  $('auth').hidden=true;$('app').hidden=false;$('uName').textContent=user.name;$('uEmail').textContent=e;
+  $('fPw').value='';show('dash');
+}
+$('btnLogout').onclick=()=>{
+  endSession();stopDemo();if(device?.gatt?.connected)device.gatt.disconnect();
+  store.set('mv_session',null);$('app').hidden=true;$('auth').hidden=false;setConn(false);
+};
+function show(v){
+  $('vDash').style.display=v==='dash'?'flex':'none';$('vHist').style.display=v==='hist'?'flex':'none';
+  $('navDash').classList.toggle('on',v==='dash');$('navHist').classList.toggle('on',v==='hist');
+  if(v==='hist')renderHist();else draw();
+}
+$('navDash').onclick=()=>show('dash');$('navHist').onclick=()=>show('hist');
+
+/* ================= SESI & DASHBOARD ================= */
+let device=null,demoTimer=null,cur={bpm:0,spo2:0},hist60=[],sess=null;
+if(!navigator.bluetooth)$('unsupported').hidden=false;
+
+function setConn(on,name,state){
+  $('chip').textContent=on?'Terhubung':'Terputus';$('chip').className='chip'+(on?' on':'');
+  $('devName').textContent=name||'Belum ada perangkat';$('devState').textContent=state||'Klik Hubungkan perangkat';
+}
+function startSession(src){
+  endSession();hist60=[];cur={bpm:0,spo2:0};
+  sess={start:Date.now(),src,min:Infinity,max:0,sumH:0,sumS:0,nS:0,n:0};
+  $('btnEnd').hidden=false;tick();
+}
+function endSession(){
+  if(!sess)return;
+  let saved=false;
+  if(sess.n>=3){
+    const avgH=Math.round(sess.sumH/sess.n),avgS=sess.nS?Math.round(sess.sumS/sess.nS):0;
+    const status=(avgS&&avgS<SPO2_MIN)||avgH>HR_MAX?'Perlu perhatian':avgS&&avgS<95?'Agak rendah':'Normal';
+    hist.push({id:sess.start,start:sess.start,end:Date.now(),src:sess.src,min:sess.min,max:sess.max,avgH,avgS,status});
+    store.set('mv_hist_'+email,hist);saved=true;
+  }
+  sess=null;$('btnEnd').hidden=true;
+  $('sessInfo').textContent=saved?'Sesi tersimpan di Riwayat':'Sesi terlalu singkat, tidak disimpan';
+}
+function tick(){
+  if(sess){const s=Math.round((Date.now()-sess.start)/1000);
+    $('sessInfo').textContent='Sesi berjalan '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+}
+setInterval(tick,1000);
+$('btnEnd').onclick=()=>{endSession();stopDemo();if(device?.gatt?.connected)device.gatt.disconnect();setConn(false)};
+
+function push(){
+  const{bpm,spo2}=cur,valid=bpm>0;
+  if(valid&&sess){
+    sess.min=Math.min(sess.min,bpm);sess.max=Math.max(sess.max,bpm);sess.sumH+=bpm;sess.n++;
+    if(spo2>0){sess.sumS+=spo2;sess.nS++}
+    hist60.push(bpm);if(hist60.length>WINDOW)hist60.shift();
+  }
+  const n=sess?.n||0;
+  $('bpm').textContent=valid?bpm:'--';$('spo2').textContent=valid&&spo2>0?spo2:'--';
+  $('arc').setAttribute('stroke-dasharray',(valid&&spo2>0?289*Math.min(spo2,100)/100:0)+' 289');
+  $('hmin').textContent=n?sess.min:'--';$('havg').textContent=n?Math.round(sess.sumH/n):'--';$('hmax').textContent=n?sess.max:'--';
+  $('finger').textContent=valid?'Data valid':'Menunggu data valid';$('finger').style.color=valid?'var(--ok)':'var(--warn)';
+  const s=$('spState');
+  if(!valid||!(spo2>0)){s.textContent='Menunggu data';s.style.color='var(--muted)'}
+  else if(spo2>=95){s.textContent='Normal';s.style.color='var(--ok)'}
+  else if(spo2>=SPO2_MIN){s.textContent='Agak rendah';s.style.color='var(--warn)'}
+  else{s.textContent='Rendah';s.style.color='var(--hr)'}
+  const m=[];
+  if(valid&&spo2>0&&spo2<SPO2_MIN)m.push('SpO₂ '+spo2+'% di bawah batas '+SPO2_MIN+'%.');
+  if(valid&&bpm>HR_MAX)m.push('Detak jantung '+bpm+' BPM di atas batas '+HR_MAX+'.');
+  $('alarm').hidden=!m.length;$('alarm').textContent=m.join(' ');
+  draw();
+}
+function cv(c){const r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d');g.scale(r,r);return[g,c.clientWidth,c.clientHeight]}
+function grid(g,w,h){g.strokeStyle='#26314A';g.lineWidth=1;[.2,.5,.8].forEach(f=>{g.beginPath();g.moveTo(0,h*f);g.lineTo(w,h*f);g.stroke()})}
+function draw(){
+  const c=$('chart');if(!c.clientWidth)return;const[g,w,h]=cv(c);grid(g,w,h);
+  if(hist60.length<2)return;
+  g.strokeStyle='#FF6B6B';g.lineWidth=2.5;g.lineJoin='round';g.beginPath();
+  hist60.forEach((v,i)=>{const x=i/(WINDOW-1)*w,y=Math.max(2,Math.min(h-2,h-(v-40)/100*h));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+}
+
+/* ================= BLUETOOTH ================= */
+async function connect(){
+  try{
+    stopDemo();endSession();
+    device=await navigator.bluetooth.requestDevice({filters:[{services:[HR_SVC]}],optionalServices:[PLX_SVC]});
+    device.addEventListener('gattserverdisconnected',()=>{endSession();setConn(false,device.name,'Terputus. Klik Hubungkan lagi.')});
+    setConn(false,device.name,'Menyambung…');
+    const server=await device.gatt.connect();
+    startSession('Sensor');
+    // HR dikirim dulu, SpO2 menyusul: simpan HR, lalu tampilkan saat SpO2 masuk
+    const hc=await(await server.getPrimaryService(HR_SVC)).getCharacteristic(HR_CHR);
+    hc.addEventListener('characteristicvaluechanged',e=>{cur.bpm=e.target.value.getUint8(1)});
+    await hc.startNotifications();
+    const pc=await(await server.getPrimaryService(PLX_SVC)).getCharacteristic(PLX_CHR);
+    pc.addEventListener('characteristicvaluechanged',e=>{cur.spo2=e.target.value.getUint16(1,true)&0x0FFF;push()});
+    await pc.startNotifications();
+    setConn(true,device.name,'Data masuk tiap 1 detik');
+  }catch(err){
+    endSession();
+    setConn(false,null,err.name==='NotFoundError'?'Pemilihan dibatalkan':'Gagal: '+err.message);
+  }
+}
+function stopDemo(){clearInterval(demoTimer);demoTimer=null}
+function demo(){
+  if(demoTimer){stopDemo();endSession();setConn(false);return}
+  startSession('Demo');setConn(true,'Simulasi','Mode demo, data acak');
+  demoTimer=setInterval(()=>{cur.bpm=68+Math.round(Math.random()*10);cur.spo2=96+Math.round(Math.random()*3);push()},1000);
+}
+$('btnConnect').onclick=connect;$('btnDemo').onclick=demo;
+
+/* ================= RIWAYAT ================= */
+let days=7;
+$('period').onclick=e=>{const b=e.target.closest('button');if(!b)return;days=+b.dataset.d;
+  [...$('period').children].forEach(x=>x.classList.toggle('on',x===b));renderHist()};
+const fmt=t=>new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const dur=s=>{const m=Math.max(1,Math.round((s.end-s.start)/60000));return m+' menit'};
+function renderHist(){
+  const from=Date.now()-days*864e5,list=hist.filter(s=>s.start>=from).sort((a,b)=>b.start-a.start);
+  $('empty').hidden=list.length>0;
+  const rows=$('rows');rows.textContent='';
+  list.forEach(s=>{
+    const tr=rows.insertRow();
+    [fmt(s.start)+(s.src==='Demo'?' (demo)':''),dur(s),s.avgH,s.avgS?s.avgS+'%':'--',s.status].forEach((v,i)=>{
+      const td=tr.insertCell();td.textContent=v;
+      if(i===2)td.style.cssText='color:#FF6B6B;font-weight:700';
+      if(i===3)td.style.cssText='color:#4CC9F0;font-weight:700';
+      if(i===4)td.style.color=v==='Normal'?'#5FD38D':'#F5B94C';
+    });
+    const b=document.createElement('button');b.className='del';b.textContent='Hapus';b.setAttribute('aria-label','Hapus sesi '+fmt(s.start));
+    b.onclick=()=>{hist=hist.filter(x=>x.id!==s.id);store.set('mv_hist_'+email,hist);renderHist()};
+    tr.insertCell().appendChild(b);
+  });
+  // kelompokkan: per sesi (Hari) atau per tanggal (Minggu/Bulan)
+  const groups=new Map();
+  [...list].reverse().forEach(s=>{
+    const k=days===1?s.id:new Date(s.start).toDateString();
+    const lbl=days===1?new Date(s.start).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):new Date(s.start).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+    const g=groups.get(k)||{lbl,min:999,max:0,sS:0,nS:0};
+    g.min=Math.min(g.min,s.min);g.max=Math.max(g.max,s.max);if(s.avgS){g.sS+=s.avgS;g.nS++}groups.set(k,g);
+  });
+  const G=[...groups.values()];
+  drawBars($('cHr'),G);drawLine($('cSp'),G);
+}
+function drawBars(c,G){
+  const[g,w,h]=cv(c),ph=h-20;grid(g,w,ph);if(!G.length)return;
+  const slot=w/G.length,bw=Math.min(28,slot*.5);g.font='11px sans-serif';g.textAlign='center';
+  G.forEach((x,i)=>{
+    const cx=slot*i+slot/2,y1=ph-(x.max-40)/120*ph,y2=ph-(x.min-40)/120*ph;
+    g.fillStyle='#FF6B6B';g.fillRect(cx-bw/2,y1,bw,Math.max(4,y2-y1));
+    g.fillStyle='#9AA7BD';g.fillText(x.lbl,cx,h-4);
+  });
+}
+function drawLine(c,G){
+  const[g,w,h]=cv(c),ph=h-20;grid(g,w,ph);const P=G.filter(x=>x.nS);if(!P.length)return;
+  const slot=w/G.length;g.font='11px sans-serif';g.textAlign='center';g.strokeStyle='#4CC9F0';g.lineWidth=2.5;g.beginPath();
+  let started=false;
+  G.forEach((x,i)=>{const cx=slot*i+slot/2;g.fillStyle='#9AA7BD';g.fillText(x.lbl,cx,h-4);
+    if(!x.nS)return;const y=ph-((x.sS/x.nS)-88)/12*ph;started?g.lineTo(cx,y):g.moveTo(cx,y);started=true});
+  g.stroke();g.fillStyle='#4CC9F0';
+  G.forEach((x,i)=>{if(!x.nS)return;g.beginPath();g.arc(slot*i+slot/2,ph-((x.sS/x.nS)-88)/12*ph,4,0,7);g.fill()});
+}
+$('btnCsv').onclick=()=>{
+  const list=hist.filter(s=>s.start>=Date.now()-days*864e5);
+  if(!list.length){alert('Belum ada sesi di periode ini.');return}
+  const t='mulai,selesai,sumber,hr_min,hr_maks,hr_rata2,spo2_rata2,status\n'+list.map(s=>[new Date(s.start).toISOString(),new Date(s.end).toISOString(),s.src,s.min,s.max,s.avgH,s.avgS,s.status].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='riwayat-hr-spo2.csv';a.click();
+};
+addEventListener('resize',()=>{$('vHist').style.display==='flex'?renderHist():draw()});
+addEventListener('beforeunload',endSession);
+
+/* ===== mulai ===== */
+const last=store.get('mv_session',null);
+if(last&&store.get('mv_users',{})[last])enter(last);
+</script>
+</body>
+</html>
